@@ -9,7 +9,7 @@ const files={};
 const roots=new Set(['.env.example','.npmrc','.gitignore','components.json','eslint.config.mjs','next.config.ts',
  'package.json','package-lock.json','postcss.config.mjs','proxy.ts','README.md','tsconfig.json','vercel.json']);
 for(const name of names){
-  if(name==='app/chatgpt-auth.ts'||name.startsWith('lib/connector'))continue;
+  if(name==='components/connector-error.tsx'||name==='app/chatgpt-auth.ts'||name.startsWith('lib/connector'))continue;
   if(roots.has(name)||/^(app|components|hooks|lib|public|supabase|tests)\//.test(name)||
      /^docs\/(RESPALDO|ARQUITECTURA|ENTREGA)\.md$/.test(name)||name==='scripts/test-local-operations.mjs'||
      /(^|\/)(LICENSE|NOTICE)(\.|$)/i.test(name))files[name]=await readFile(name);
