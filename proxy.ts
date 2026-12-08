@@ -13,4 +13,4 @@ export async function proxy(request:NextRequest){
  }
  response.headers.set('Cache-Control','private, no-store');return response;
 }
-export const config={matcher:['/admin/:path*','/login','/api/session','/actualizar-contrasena']};
+export const config={matcher:['/admin/:path*','/seguridad','/cuenta','/registro','/login','/api/session','/actualizar-contrasena']};
