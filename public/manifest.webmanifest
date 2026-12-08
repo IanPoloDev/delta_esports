@@ -1,1 +1,51 @@
-{"id":"/","name":"Delta Esports","short_name":"Delta","description":"Sigue torneos, brackets y resultados oficiales de Delta Esports.","lang":"es","start_url":"/","scope":"/","display":"standalone","orientation":"any","background_color":"#080B14","theme_color":"#080B14","categories":["sports","entertainment"],"icons":[{"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"/icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}],"shortcuts":[{"name":"Torneos","url":"/torneos"},{"name":"En vivo","url":"/en-vivo"}]}
+{
+  "id": "/",
+  "name": "PESP.GG — Panama Esports Productions Gaming",
+  "short_name": "PESP.GG",
+  "description": "Torneos, brackets y resultados de PESP.GG. Powered by PlayForge.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121019",
+  "theme_color": "#121019",
+  "categories": [
+    "sports",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "/icons/pesp-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/pesp-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/pesp-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Torneos",
+      "url": "/torneos"
+    },
+    {
+      "name": "En vivo",
+      "url": "/en-vivo"
+    },
+    {
+      "name": "Calendario",
+      "url": "/calendario"
+    }
+  ]
+}

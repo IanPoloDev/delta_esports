@@ -1,19 +1,61 @@
-const VERSION='delta-v2';
-const STATIC=VERSION+'-static';
-const PUBLIC=VERSION+'-pages';
-const CORE=['/offline.html','/icons/icon-192.png','/icons/icon-512.png','/icons/apple-touch-icon.png','/favicon.svg'];
-self.addEventListener('install',event=>event.waitUntil(caches.open(STATIC).then(cache=>cache.addAll(CORE))));
-// Activation is requested by a visible button; never silently reload an active staff form.
-self.addEventListener('message',event=>{if(event.data?.type==='ACTIVATE_UPDATE')self.skipWaiting();});
-self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('delta-')&&![STATIC,PUBLIC].includes(key))await caches.delete(key);await self.clients.claim();})()));
-function publicPage(path){return path==='/'||/^\/(eventos|torneos|en-vivo|clasificaciones|calendario|anuncios|instalar|qr|demo|display|overlay)(\/|$)/.test(path);}
-self.addEventListener('fetch',event=>{
- const req=event.request,url=new URL(req.url);
- if(req.method!=='GET'||url.origin!==self.location.origin)return;
- // No auth, private pages, RSC payloads or API responses are stored in Cache Storage.
- if(/^\/(admin|api|login|recuperar-contrasena|actualizar-contrasena|auth|signin-with-chatgpt|callback)/.test(url.pathname)||req.headers.get('RSC')||url.searchParams.has('_rsc'))return;
- if(req.mode==='navigate'&&publicPage(url.pathname)){
-  event.respondWith((async()=>{try{const res=await fetch(req);if(res.ok&&res.headers.get('Content-Type')?.includes('text/html')){const cache=await caches.open(PUBLIC);await cache.put(req,res.clone());const keys=await cache.keys();if(keys.length>30)await cache.delete(keys[0]);}return res;}catch{return(await caches.match(req))||(await caches.match('/offline.html'));}})());return;
- }
- if(/\.(js|css|woff2|png|svg|webp)$/.test(url.pathname))event.respondWith((async()=>{const cached=await caches.match(req);if(cached)return cached;const res=await fetch(req);if(res.ok){const cache=await caches.open(STATIC);await cache.put(req,res.clone());}return res;})());
+const VERSION = 'playforge-v1';
+const STATIC = VERSION + '-static';
+const PAGES = VERSION + '-pages';
+const CORE = ['/offline.html', '/playforge-logo.svg', '/favicon.svg', '/icons/pesp-icon-192.png',
+  '/icons/pesp-icon-512.png', '/icons/pesp-maskable-512.png', '/icons/pesp-apple-touch-icon.png'];
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(STATIC).then(cache => cache.addAll(CORE.map(path => new Request(path, {cache: 'reload'})))));
+});
+self.addEventListener('message', event => {
+  if (event.data?.type === 'ACTIVATE_UPDATE') event.waitUntil(self.skipWaiting());
+});
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (/^(delta|playforge)-v\d+-(static|pages)$/.test(key) && key !== STATIC && key !== PAGES)
+        await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+
+function publicPage(path) {
+  return path === '/' || /^\/(eventos|torneos|en-vivo|clasificaciones|calendario|anuncios|instalar|qr|demo|display|overlay)(\/|$)/.test(path);
+}
+
+async function navigate(request) {
+  const pages = await caches.open(PAGES);
+  let response;
+  try {
+    response = await fetch(request);
+  } catch {
+    return await pages.match(request) || (await caches.open(STATIC)).match('/offline.html');
+  }
+  // Only an explicitly public HTML response can be replayed to a different session.
+  if (response.ok && !response.redirected && response.headers.get('Content-Type')?.includes('text/html')
+      && /\bpublic\b/i.test(response.headers.get('Cache-Control') || '')
+      && !/private|no-store|no-cache/i.test(response.headers.get('Cache-Control') || '')
+      && !/cookie|authorization|\*/i.test(response.headers.get('Vary') || '')) {
+    try {
+      await pages.put(request, response.clone());
+      const keys = await pages.keys();
+      if (keys.length > 30) await pages.delete(keys[0]);
+    } catch { /* Storage limits must not interrupt an online navigation. */ }
+  } else {
+    await pages.delete(request);
+  }
+  return response;
+}
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin || url.search ||
+      request.headers.get('Authorization') || request.headers.get('RSC')) return;
+  if (request.mode === 'navigate' && publicPage(url.pathname)) {
+    event.respondWith(navigate(request));
+  } else if (CORE.includes(url.pathname)) {
+    event.respondWith(caches.open(STATIC).then(async cache => await cache.match(request) || fetch(request)));
+  }
 });
