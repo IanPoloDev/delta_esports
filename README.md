@@ -1,27 +1,26 @@
-# Delta Esports
+# PESP.GG · PlayForge — PESP Edition
 
-Plataforma pública PWA para torneos universitarios. Se continuó el proyecto existente, conservando su identidad, autenticación, portal y estructura.
+Panama Esports Productions Gaming. Powered by PlayForge. Where competition is built.
 
-**Estado:** motor y panel implementados; 39 pruebas automatizadas aprobadas en PostgreSQL embebido. Falta conectar una instancia Supabase real y realizar el ensayo operativo remoto. Sin credenciales se muestran estados vacíos y no se permite operar resultados. `/demo` contiene únicamente ejemplos rotulados.
+Actualización de la aplicación original de Delta Esports. La PWA conserva su dominio, identificador, alcance y rutas públicas. La instalación existente puede recibir la versión 1.0.0 desde el mismo acceso.
 
 ## Ejecutar
 
-Node 22.13 o posterior. `npm ci`, copiar `.env.example` a `.env.local`, completar variables y ejecutar `npm run dev`.
+Utiliza Node.js 22.13 o posterior. Ejecuta `npm ci`, copia `.env.example` a `.env.local` y configura las variables públicas del proyecto Supabase del entorno correspondiente. Inicia Next.js con `npx next dev`. Para Vercel ejecuta `npm run build:vercel`. La orden `npx next start` sirve la compilación nativa.
 
-- `npm test`: permisos, RLS, auditoría, torneos completos y persistencia.
-- `npm run typecheck`: TypeScript.
-- `npm run build`: alojamiento Sites (Vinext/Workers).
-- `npm run build:vercel`: Next.js nativo.
+## Validar
 
-## Entrega
+- `npm test` ejecuta pruebas del motor, permisos PostgreSQL, exportaciones y cachés.
+- `npm run typecheck`, `npm run lint` y `npm run build:vercel` validan la aplicación.
+- El repositorio conserva también la compilación del alojamiento anterior. El paquete comercial utiliza Next.js y Vercel.
+- `scripts/test-local-operations.mjs` prueba Auth, permisos, dos altas concurrentes, generación de brackets y cierre de sesión contra Supabase en localhost. Crea datos sintéticos. Requiere `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` y una clave de servidor exclusivamente local en `LOCAL_SUPABASE_SECRET`.
 
-- Eliminación simple y doble, seeds, BYEs, upper/lower, final y reset configurable.
-- Puntuaciones BO3/BO5 y fútbol con prórroga y penaltis.
-- Resultados atómicos, versiones, idempotencia, avances, campeón y puestos compartidos.
-- Administración, permisos, participantes, inscripciones, bracket interactivo y proyector.
-- Lectura pública consistente, suscripciones Realtime, reconexión y aviso offline.
-- PWA, instalación guiada y cinco QR descargables.
+## Operación
 
-[Configuración y operación](docs/DESPLIEGUE.md) · [Arquitectura y límites](docs/ARQUITECTURA.md)
+Los organizadores pueden editar el nombre, sede y descripción de eventos publicados conservando sus enlaces. En **Participantes**, seleccionan el evento y descargan su lista en CSV o XLSX. La API comprueba la sesión y el permiso de gestión del evento.
 
-Aplicar las migraciones `001_foundation` y `002_competition` en orden. Nunca incluir claves privilegiadas en el navegador ni subir `.env.local` a Git. El código contiene una propuesta de identidad Delta; los iconos deben validarse con el organizador si existe una marca oficial distinta.
+El registro rápido y el catálogo administrable se activan por entorno con `PLAYFORGE_QUICK_REGISTRATION` y `PLAYFORGE_GAME_CATALOG` después de validar y aplicar sus respectivas migraciones. Los valores predeterminados son compatibles con el esquema original. Los nuevos juegos usan el motor de eliminación y puntuación por series. FC conserva su regla de goles y penaltis.
+
+[Respaldo y recuperación](docs/RESPALDO.md) · [Arquitectura del motor](docs/ARQUITECTURA.md)
+
+© SAYU Proyect · Developed by Ian Polo.
