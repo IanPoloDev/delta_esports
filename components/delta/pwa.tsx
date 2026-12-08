@@ -12,7 +12,7 @@ export function PWAProvider(){
  const [reloadReady,setReloadReady]=useState(false);
  useEffect(()=>{
   if(sessionStorage.getItem('playforge-reload')==='pending'){
-   sessionStorage.removeItem('playforge-reload');setUpdated(true);
+   sessionStorage.removeItem('playforge-reload');queueMicrotask(()=>setUpdated(true));
   }
   const capture=(e:Event)=>{e.preventDefault();pendingInstall=e as InstallEvent;window.dispatchEvent(new Event('delta-install-ready'));};
   window.addEventListener('beforeinstallprompt',capture);
@@ -40,9 +40,9 @@ export function PWAProvider(){
 export function InstallPage(){
  const [prompt,setPrompt]=useState<InstallEvent|null>(null);const [installed,setInstalled]=useState(false);const [platform,setPlatform]=useState('');const [message,setMessage]=useState('');
  useEffect(()=>{
-  const ua=navigator.userAgent;setPlatform(/iPad|iPhone|iPod/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':'desktop');
+  const syncInstallState=()=>{const ua=navigator.userAgent;setPlatform(/iPad|iPhone|iPod/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':'desktop');
   setInstalled(window.matchMedia('(display-mode: standalone)').matches);
-  setPrompt(pendingInstall);
+  setPrompt(pendingInstall);};queueMicrotask(syncInstallState);
   const ready=()=>setPrompt(pendingInstall);window.addEventListener('delta-install-ready',ready);
   const capture=(e:Event)=>{e.preventDefault();setPrompt(e as InstallEvent);};const done=()=>{setInstalled(true);setPrompt(null);};
   window.addEventListener('beforeinstallprompt',capture);window.addEventListener('appinstalled',done);

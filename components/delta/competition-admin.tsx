@@ -4,8 +4,8 @@ import {browserDB} from '@/lib/supabase/browser';
 import {Bracket} from './bracket';
 import {Match,Tournament,Participant,Dependency,Standing} from '@/lib/types';
 import {Play,Save,RefreshCw,Trophy,ExternalLink,X,ShieldCheck} from 'lucide-react';
-type Row=Record<string,any>;
-export function CompetitionAdmin({data,managed,scoreable,reload}:{data:Record<string,Row[]>;managed:string[];scoreable:string[];reload:()=>Promise<void>}){
+import type {AdminData} from '@/lib/admin-data';
+export function CompetitionAdmin({data,managed,scoreable,reload}:{data:AdminData;managed:string[];scoreable:string[];reload:()=>Promise<void>}){
  const [id,setId]=useState(data.tournaments[0]?.id||''),[tab,setTab]=useState('matches'),[filter,setFilter]=useState('ready'),[selected,setSelected]=useState<Match|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  const db=browserDB();const t=data.tournaments.find(t=>t.id===id) as Tournament|undefined;const matches=(data.matches as Match[]).filter(m=>m.tournament_id===id);const entries=data.registrations.filter(r=>r.tournament_id===id).sort((a,b)=>(a.seed||999)-(b.seed||999));const player=(id:string|null)=>data.participants.find(p=>p.id===id)?.gamer_tag||'Por definir';const canManage=managed.includes(id),canScore=scoreable.includes(id);
  useEffect(()=>{let timer:ReturnType<typeof setTimeout>;const client=browserDB();const c=client?.channel('admin-competition').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(timer);timer=setTimeout(()=>{void reload().catch(()=>{});},200);}).subscribe();return()=>{clearTimeout(timer);if(c)void client?.removeChannel(c);};},[]);

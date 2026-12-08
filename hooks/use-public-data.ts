@@ -10,7 +10,8 @@ export function usePublicData(){
  useEffect(()=>{
   let stopped=false, subscribed=false, running=false, rerun=false, timer:ReturnType<typeof setTimeout>|undefined, attempt=0;
   let official=false;
-  try{const cached=JSON.parse(localStorage.getItem(CACHE)||'null');if(cached?.mode==='official'&&Array.isArray(cached.events)&&Array.isArray(cached.matches)){setData(cached);setConnection('stale');}}catch{}
+  function restoreSnapshot(){try{const cached=JSON.parse(localStorage.getItem(CACHE)||'null');if(cached?.mode==='official'&&Array.isArray(cached.events)&&Array.isArray(cached.matches)){setData(cached);setConnection('stale');}}catch{}}
+  queueMicrotask(()=>{if(!stopped)restoreSnapshot();});
   const db=browserDB();
   async function refresh(){
    if(stopped)return;

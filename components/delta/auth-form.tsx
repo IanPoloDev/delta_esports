@@ -1,11 +1,10 @@
 'use client';
-import {useState,useEffect} from 'react';
+import {useState} from 'react';
 import Link from 'next/link';
 import {LockKeyhole,ArrowRight,ShieldCheck} from 'lucide-react';
 import {browserDB} from '@/lib/supabase/browser';
-export function AuthForm({mode='login',configured}:{mode?:'login'|'recover'|'update';configured:boolean}){
- const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
- useEffect(()=>{if(new URLSearchParams(location.search).get('access')==='denied')setError('Tu cuenta no tiene un permiso de staff asignado. Solicítalo al organizador.');},[]);
+export function AuthForm({mode='login',configured,accessDenied=false}:{accessDenied?:boolean;mode?:'login'|'recover'|'update';configured:boolean}){
+ const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState(accessDenied?'Tu cuenta no tiene un permiso de staff asignado. Solicítalo al organizador.':'');
  async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError('');setMessage('');const form=new FormData(e.currentTarget);const db=browserDB();if(!db){setError('El acceso de staff estará disponible al conectar Supabase.');setBusy(false);return;}
  try{
   if(mode==='recover'){const {error}=await db.auth.resetPasswordForEmail(String(form.get('email')),{redirectTo:location.origin+'/auth/callback?next=/actualizar-contrasena'});if(error)throw error;setMessage('Si el correo corresponde a una cuenta, recibirás un enlace para recuperar el acceso.');}
