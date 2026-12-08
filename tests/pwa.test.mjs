@@ -16,7 +16,7 @@ test('Upgrade removes only retired app caches and honors the legacy activation m
   runInNewContext(sw, {
     self: { addEventListener: (name, handler) => handlers[name] = handler,
       skipWaiting: async () => { activated = true; }, clients: {claim: async () => { claimed = true; }} },
-    caches: {keys: async () => ['delta-v2-pages','delta-v2-static','delta-other','playforge-v1-static','unrelated'],
+    Response, caches: {open:async()=>({put:async()=>{}}),keys: async () => ['delta-v2-pages','delta-v2-static','delta-other','playforge-v1-static','unrelated'],
       delete: async key => removed.push(key)}
   });
   handlers.message({data:{type:'ACTIVATE_UPDATE'},waitUntil:p=>done=p});

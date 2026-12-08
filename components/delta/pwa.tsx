@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import {brand} from '@/lib/brand';
 import {useEffect,useState} from 'react';
 import {Download,Smartphone,Share,PlusSquare,Monitor,RefreshCw,CheckCircle2} from 'lucide-react';
@@ -18,16 +19,23 @@ export function PWAProvider(){
   if(process.env.NODE_ENV!=='production'||!('serviceWorker' in navigator))return()=>window.removeEventListener('beforeinstallprompt',capture);
   let alive=true;let reloaded=false;let controlled=!!navigator.serviceWorker.controller;
   const changed=()=>{if(!controlled){controlled=true;return;}if(/^\/(admin|login|actualizar-contrasena|recuperar-contrasena)/.test(location.pathname)){setWaiting(null);setDismissed(false);setReloadReady(true);return;}if(!reloaded){reloaded=true;sessionStorage.setItem('playforge-reload','pending');window.location.reload();}};
+  const channel=new MessageChannel();
+  channel.port1.onmessage=e=>{
+   if(alive&&e.data===true&&!localStorage.getItem('playforge-welcome-'+brand.release)){
+    localStorage.setItem('playforge-welcome-'+brand.release,'seen');setUpdated(true);
+   }
+  };
+  navigator.serviceWorker.controller?.postMessage({type:'GET_UPGRADE_RECEIPT'},[channel.port2]);
   navigator.serviceWorker.addEventListener('controllerchange',changed);
   navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'}).then(reg=>{
    if(!alive)return;if(reg.waiting)setWaiting(reg.waiting);
    reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(alive&&worker.state==='installed'&&navigator.serviceWorker.controller)setWaiting(worker);});});
   }).catch(()=>{});
-  return()=>{alive=false;window.removeEventListener('beforeinstallprompt',capture);navigator.serviceWorker.removeEventListener('controllerchange',changed);};
+  return()=>{alive=false;channel.port1.close();window.removeEventListener('beforeinstallprompt',capture);navigator.serviceWorker.removeEventListener('controllerchange',changed);};
  },[]);
  if(dismissed)return null;
- if(updated)return <aside className="update-toast" role="status"><CheckCircle2/><span>PESP.GG actualizado · Versión {brand.release}</span><button onClick={()=>setUpdated(false)}>Cerrar</button></aside>;
- return reloadReady?<aside className="update-toast"><RefreshCw size={18}/><span>Nueva versión disponible. Termina tus cambios antes de recargar.</span><button onClick={()=>{if(confirm('¿Recargar? Se perderán los datos del formulario que no hayas guardado.')){sessionStorage.setItem('playforge-reload','pending');location.reload();}}}>Recargar</button></aside>:waiting?<aside className="update-toast"><img width="40" src="/playforge-logo.svg" alt="PlayForge"/><div><strong>A new era begins.</strong><p>Delta Esports evoluciona. Descubre la experiencia competitiva de PESP.GG.</p><a href="/instalar#version">Notas de versión</a></div><button onClick={()=>waiting.postMessage({type:'ACTIVATE_UPDATE'})}>Actualizar aplicación</button><button onClick={()=>setDismissed(true)}>Más tarde</button></aside>:null;
+ if(updated)return <aside className="update-toast" role="status"><img width="42" alt="PlayForge" src="/playforge-logo.svg"/><div><strong>A new era begins.</strong><p>Delta Esports evoluciona. PESP.GG actualizado · Versión {brand.release}</p><Link href="/instalar#version">Ver novedades</Link></div><button onClick={()=>setUpdated(false)}>Cerrar</button></aside>;
+ return reloadReady?<aside className="update-toast"><RefreshCw size={18}/><span>Nueva versión disponible. Termina tus cambios antes de recargar.</span><button onClick={()=>{if(confirm('¿Recargar? Se perderán los datos del formulario que no hayas guardado.')){sessionStorage.setItem('playforge-reload','pending');location.reload();}}}>Recargar</button></aside>:waiting?<aside className="update-toast"><img width="40" src="/playforge-logo.svg" alt="PlayForge"/><div><strong>A new era begins.</strong><p>Delta Esports evoluciona. Descubre la experiencia competitiva de PESP.GG.</p><Link href="/instalar#version">Notas de versión</Link></div><button onClick={()=>waiting.postMessage({type:'ACTIVATE_UPDATE'})}>Actualizar aplicación</button><button onClick={()=>setDismissed(true)}>Más tarde</button></aside>:null;
 }
 export function InstallPage(){
  const [prompt,setPrompt]=useState<InstallEvent|null>(null);const [installed,setInstalled]=useState(false);const [platform,setPlatform]=useState('');const [message,setMessage]=useState('');

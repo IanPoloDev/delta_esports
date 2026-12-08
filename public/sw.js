@@ -8,11 +8,20 @@ self.addEventListener('install', event => {
   event.waitUntil(caches.open(STATIC).then(cache => cache.addAll(CORE.map(path => new Request(path, {cache: 'reload'})))));
 });
 self.addEventListener('message', event => {
+  if (event.data?.type === 'GET_UPGRADE_RECEIPT' && event.ports[0]) {
+    event.waitUntil(caches.open(STATIC).then(async cache =>
+      event.ports[0].postMessage(Boolean(await cache.match('/__playforge_upgrade__')))));
+  }
   if (event.data?.type === 'ACTIVATE_UPDATE') event.waitUntil(self.skipWaiting());
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) {
+    const keys = await caches.keys();
+    if (keys.includes('delta-v2-static')) {
+      const cache = await caches.open(STATIC);
+      await cache.put('/__playforge_upgrade__', new Response('1'));
+    }
+    for (const key of keys) {
       if (/^(delta|playforge)-v\d+-(static|pages)$/.test(key) && key !== STATIC && key !== PAGES)
         await caches.delete(key);
     }
