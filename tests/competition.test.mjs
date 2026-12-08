@@ -2,7 +2,7 @@ import {test,before,after} from 'node:test';import assert from 'node:assert/stri
 let db,dir;const admin=randomUUID(),referee=randomUUID(),outsider=randomUUID();
 async function query(sql,args=[]){return (await db.query(sql,args)).rows;}
 async function as(id,role='authenticated'){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await db.exec(`set role ${role}`);}
-before(async()=>{dir=await mkdtemp(join(tmpdir(),'delta-engine-'));db=new PGlite(dir);await db.exec(`create schema auth;create table auth.users(id uuid primary key);create role anon;create role authenticated;grant usage on schema public,auth to anon,authenticated;create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant execute on function auth.uid() to anon,authenticated;`);for(const file of ['202611110001_foundation.sql','202611110002_competition.sql','202612080001_quick_registration.sql']){let sql=await readFile('supabase/migrations/'+file,'utf8');sql=sql.replace('create extension if not exists pgcrypto;','').replace(/alter publication supabase_realtime add table[^;]+;/g,'');await db.exec(sql);}await db.exec(`insert into auth.users values('${admin}'),('${referee}'),('${outsider}');insert into public.platform_admins values('${admin}');`);});
+before(async()=>{dir=await mkdtemp(join(tmpdir(),'delta-engine-'));db=new PGlite(dir);await db.exec(`create schema auth;create table auth.users(id uuid primary key);create role anon;create role authenticated;grant usage on schema public,auth to anon,authenticated;create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant execute on function auth.uid() to anon,authenticated;`);for(const file of ['202611110001_foundation.sql','202611110002_competition.sql','202612080001_quick_registration.sql','202612080002_game_catalog.sql']){let sql=await readFile('supabase/migrations/'+file,'utf8');sql=sql.replace('create extension if not exists pgcrypto;','').replace(/alter publication supabase_realtime add table[^;]+;/g,'');await db.exec(sql);}await db.exec(`insert into auth.users values('${admin}'),('${referee}'),('${outsider}');insert into public.platform_admins values('${admin}');`);});
 after(async()=>{await db.close();await rm(dir,{recursive:true,force:true});});
 async function setup(n,{format='double',reset=true,game='smash',best=3}={}){await as(admin);const e=randomUUID(),t=randomUUID();await query("insert into public.events(id,slug,name,is_public,state) values($1,$2,'Engine test',true,'upcoming')",[e,'event-'+e]);await query("insert into public.tournaments(id,event_id,slug,name,game,format,best_of,grand_final_reset,is_public,state) values($1,$2,$3,'Competition',$4,$5,$6,$7,true,'upcoming')",[t,e,'tour-'+t,game,format,best,reset]);for(let i=1;i<=n;i++){const p=randomUUID();await query("insert into public.participants(id,event_id,gamer_tag) values($1,$2,$3)",[p,e,'Player '+i]);await query("insert into public.registrations(tournament_id,participant_id,state,seed) values($1,$2,'checked_in',$3)",[t,p,i]);}await query('select public.assign_staff($1,\'referee\',null,$2)',[referee,t]);await query('select public.generate_bracket($1)',[t]);return t;}
 async function report(m,side=0,details={},scores){const a=scores?.[0]??(side===0?2:0),b=scores?.[1]??(side===1?2:0);await query('select public.report_result($1,$2,$3,$4,$5,$6)',[m.id,m.version,a,b,JSON.stringify(details),randomUUID()]);}
@@ -37,4 +37,15 @@ test('Quick registration preserves the roster on retries, denied access and clos
   await query('select public.generate_bracket($1)',[t]);
   await assert.rejects(()=>register('Tercero'));
   assert.equal((await query('select * from public.registrations where tournament_id=$1',[t])).length,2);
+});
+
+test('New catalog games support the competition engine and catalog writes require admin',async()=>{
+  await as(outsider);
+  await assert.rejects(()=>query("insert into public.game_catalog(code,slug,name) values('arena','arena','Arena')"));
+  await as(admin);
+  await query("insert into public.game_catalog(code,slug,name) values('arena','arena','Arena')");
+  const t=await setup(4,{game:'arena',format:'single'});
+  assert.equal((await finish(t,{game:'arena'})).standings.length,4);
+  await as(null,'anon');
+  assert.equal((await query("select code from public.game_catalog where code='arena'")).length,1);
 });
